@@ -25,26 +25,18 @@ sampler against this environment, run `(cd models/csrc && python setup.py build_
 
 ## Data
 
-Set `SRCF_DATA_ROOT` to the nuScenes-format data directory. The synchronized camera
-images must be accessible at the paths in the info files. The annotation supplement
-contains the `full/` tables, the two indexes and a `media_paths.tsv` mapping from
-the public media archive to the nuScenes filenames. Extract it alongside the
-`samples/` and `sweeps/` directories. [Public media](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)
+Set `SRCF_DATA_ROOT` to the nuScenes data root. Extract the annotation ZIP there
+and use its `media_paths.tsv` to link the public camera and radar files under
+`samples/` and `sweeps/`. The ZIP contains the full annotations for 39,812
+keyframes in 18 recordings. [Public media and annotations](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)
 
-```text
-data/nuscenes/
-  samples/CAM_FRONT/
-  sweeps/CAM_FRONT/
-  full/sample_annotation.json
-  full/streamrc/nuscenes_infos_train_mingfusion_sweep.pkl
-  full/streamrc/nuscenes_infos_val_mingfusion_sweep.pkl
-```
-
-The archived index directory retains its original name. Set `SRCF_INFO_DIR` to use
-another directory containing the same two filenames. This release uses the
-recoverable filtered frame split of 10,600 training frames and 2,784 validation
-frames. The older paper evaluation export contains 3,877 frames in a different
-UUID namespace. Its exact split has yet to be recovered.
+Training and validation also require prepared info files for the chosen split.
+The archived R50 radar-query configuration looks for
+`nuscenes_infos_train_mingfusion_sweep.pkl` and
+`nuscenes_infos_val_mingfusion_sweep.pkl` under `full/sparseonly/`.
+Set `SRCF_INFO_DIR` if your prepared files are elsewhere. The annotation ZIP
+does not include these indexes. The original 3,877-frame paper evaluation split
+has yet to be reconstructed.
 
 ## Train and evaluate
 
