@@ -1,0 +1,81 @@
+# SRCF-UAV R50
+
+This release packages the R50 radar-camera fusion configuration used by the archived
+October 2025 SRCF-UAV validation run. The model uses one camera, four frames, 64
+radar points and five decoder stages. It is based on SparseBEV and MMDetection3D.
+The corrected implementation requires a new training run to measure its accuracy.
+
+## Environment
+
+Use Python 3.8, PyTorch 2.0 and CUDA 11.8. Install a CUDA-enabled build of
+`mmcv-full==1.6.0` compatible with your PyTorch installation. For a source build,
+use a CUDA toolkit with `nvcc` and set `CUDA_HOME` to the toolkit directory.
+Run the following commands from `code/` in a fresh environment.
+
+```bash
+python -m pip install torch==2.0.0 torchvision==0.15.1 --index-url https://download.pytorch.org/whl/cu118
+python -m pip install -r requirements.txt
+MMCV_WITH_OPS=1 FORCE_CUDA=1 python -m pip install --no-build-isolation mmcv-full==1.6.0
+python -m pip install --no-deps --no-build-isolation mmdet3d==1.0.0rc6
+python -m unittest discover -s tests -v
+```
+
+The default image sampler uses PyTorch. To build the optional SparseBEV CUDA
+sampler against this environment, run `(cd models/csrc && python setup.py build_ext --inplace)`.
+
+## Data
+
+Set `SRCF_DATA_ROOT` to the nuScenes-format data directory. The synchronized camera
+images must be accessible at the paths in the info files. The annotation supplement
+contains the `full/` tables, the two indexes and a `media_paths.tsv` mapping from
+the public media archive to the nuScenes filenames. Extract it alongside the
+`samples/` and `sweeps/` directories. [Public media](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)
+
+```text
+data/nuscenes/
+  samples/CAM_FRONT/
+  sweeps/CAM_FRONT/
+  full/sample_annotation.json
+  full/streamrc/nuscenes_infos_train_mingfusion_sweep.pkl
+  full/streamrc/nuscenes_infos_val_mingfusion_sweep.pkl
+```
+
+The archived index directory retains its original name. Set `SRCF_INFO_DIR` to use
+another directory containing the same two filenames. This release uses the
+recoverable filtered frame split of 10,600 training frames and 2,784 validation
+frames. The older paper evaluation export contains 3,877 frames in a different
+UUID namespace. Its exact split has yet to be recovered.
+
+## Train and evaluate
+
+```bash
+export SRCF_DATA_ROOT=/path/to/nuscenes
+# Optional nuImages Cascade Mask R-CNN R50 backbone initialization.
+export SRCF_PRETRAIN=/path/to/cascade_mask_rcnn_r50_fpn_coco-20e_20e_nuim_20201009_124951-40963960.pth
+torchrun --standalone --nproc_per_node=2 train.py --config configs/srcf_uav_r50.py --work-dir outputs/srcf-r50
+python val.py --config configs/srcf_uav_r50.py --weights outputs/srcf-r50/epoch_36.pth --out-dir submission
+```
+
+The archived recipe uses 36 epochs and a total batch size of 16. Omit
+`SRCF_PRETRAIN` to initialize from scratch. For a smaller GPU, pass
+`--override batch_size=2` to training. Validation writes global-frame predictions
+to `results_nusc.json` and nuScenes detection metrics to `metrics.json`.
+It evaluates the active validation tokens at XY matching distances of 0.5, 1, 2
+and 4 m with a 30 m class range. The archive contains no behavioral attributes.
+Orientation metrics use the archived quaternions, which were generated using
+degree-valued flight-log headings as radians.
+
+## Box and velocity conventions
+
+The legacy info files store width, length, height and legacy LiDAR yaw. The dataset
+reader converts these once to the MMDetection3D 1.x LiDAR convention. The exporter
+converts back to nuScenes width, length, height. Set `legacy_box_convention=False`
+in all three dataset configurations for indexes already in the 1.x convention.
+
+Filtered radar seeds contain `[x, y, z, vx, vy]`. Sampled points include intensity
+between `z` and `vx`. Both paths normalize only the spatial coordinates and keep the
+two signed velocity components in m/s. Geometric augmentation rotates and scales
+radar observations together with the boxes. The fusion layer reads velocity from the
+box velocity channels.
+
+The SparseBEV license is included in [LICENSE-SparseBEV](LICENSE-SparseBEV).

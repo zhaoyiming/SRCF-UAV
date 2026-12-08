@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.so
+build/
+*.egg-info/
+code/data/
+code/pretrain/
+code/outputs/
+code/submission/

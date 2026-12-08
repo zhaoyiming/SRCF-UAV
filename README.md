@@ -3,6 +3,10 @@ This site presents the dataset associated with the ICRA 2026 paper **“SRCF-UAV
 - One mmWave Radar
 - One time-synchronized camera
 
+## Code
+
+The SRCF-UAV R50 training and evaluation code, environment and dataset layout are in [code/](code/README.md).
+
 ## Citation
 
 If you use some resource from this data suite, please cite it as
@@ -19,7 +23,7 @@ If you use some resource from this data suite, please cite it as
 
 ## Download
 
-The files below are hosted on OneDrive. If you are having a problem downloading from OneDrive, do raise an issue.
+The synchronized camera and radar recordings are available on [Hugging Face](https://huggingface.co/datasets/mingmingmo/SRCF-UAV).
 
 ## License
 The dataset is released under the CC BY 4.0 License.
