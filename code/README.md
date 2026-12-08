@@ -30,13 +30,15 @@ and use its `media_paths.tsv` to link the public camera and radar files under
 `samples/` and `sweeps/`. The ZIP contains the full annotations for 39,812
 keyframes in 18 recordings. [Public media and annotations](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)
 
-Training and validation also require prepared info files for the chosen split.
-The R50 configuration saved with the October 27, 2025 training run reads
-`nuscenes_infos_train_mingfusion_sweep.pkl` and
-`nuscenes_infos_val_mingfusion_sweep.pkl` directly from `SRCF_DATA_ROOT`.
-Set `SRCF_INFO_DIR` if your prepared files are elsewhere. The annotation ZIP
-does not include these indexes. The original 3,877-frame paper evaluation split
-has yet to be reconstructed.
+The annotation ZIP includes the two indexes used by the R50 configuration.
+Extract it at `SRCF_DATA_ROOT` so the two PKLs sit beside `full/`. They are
+also available separately. Set `SRCF_INFO_DIR` if you store them elsewhere.
+[Training PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/annotations/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/annotations/nuscenes_infos_val_mingfusion_sweep.pkl)
+
+The indexes were rebuilt with the October 2025 exporter and contain 15,527
+training frames and 3,877 validation frames. All validation frames match the
+archived evaluation by camera filename and historical sample ID.
+[Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/main/annotations/ANNOTATIONS.md)
 
 ## Train and evaluate
 
