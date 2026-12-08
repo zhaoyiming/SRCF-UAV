@@ -6,7 +6,7 @@ seed = 42
 
 dataset_type = 'CustomNuScenesDataset'
 dataset_root = os.environ.get('SRCF_DATA_ROOT', 'data/nuscenes')
-info_dir = os.environ.get('SRCF_INFO_DIR', os.path.join(dataset_root, 'full', 'sparseonly'))
+info_dir = os.environ.get('SRCF_INFO_DIR', dataset_root)
 
 input_modality = dict(use_lidar=False, use_camera=True, use_radar=True, use_map=False, use_external=True)
 

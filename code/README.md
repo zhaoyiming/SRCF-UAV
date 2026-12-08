@@ -31,9 +31,9 @@ and use its `media_paths.tsv` to link the public camera and radar files under
 keyframes in 18 recordings. [Public media and annotations](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)
 
 Training and validation also require prepared info files for the chosen split.
-The archived R50 radar-query configuration looks for
+The R50 configuration saved with the October 27, 2025 training run reads
 `nuscenes_infos_train_mingfusion_sweep.pkl` and
-`nuscenes_infos_val_mingfusion_sweep.pkl` under `full/sparseonly/`.
+`nuscenes_infos_val_mingfusion_sweep.pkl` directly from `SRCF_DATA_ROOT`.
 Set `SRCF_INFO_DIR` if your prepared files are elsewhere. The annotation ZIP
 does not include these indexes. The original 3,877-frame paper evaluation split
 has yet to be reconstructed.
