@@ -3,9 +3,16 @@ This site presents the dataset associated with the ICRA 2026 paper **“SRCF-UAV
 - One mmWave Radar
 - One time-synchronized camera
 
-## Code
+## R50 code and checkpoints
 
-The SRCF-UAV R50 training and evaluation code, environment and dataset layout are in [code/](code/README.md).
+We retrained SRCF-UAV R50 for 36 epochs after correcting box dimensions and signed radar velocity. The results below use the 3,877-frame validation split. We evaluated every two epochs.
+
+| Checkpoint | mAP ↑ | NDS ↑ | mATE (m) ↓ | mASE ↓ | mAVE (m/s) ↓ |
+|---|---:|---:|---:|---:|---:|
+| [Epoch 34](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_34.pth) | **91.972%** | 0.65115 | 0.21394 | 0.02789 | 0.95306 |
+| [Epoch 36](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_36.pth) | 91.912% | **0.65240** | 0.21375 | 0.02463 | 0.95199 |
+
+Epoch 34 had the highest validation mAP. The final checkpoint had the highest NDS. Both downloads contain model weights and the epoch number. See the [training and evaluation instructions](code/README.md) and [release checksums](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/SHA256SUMS).
 
 ## Citation
 

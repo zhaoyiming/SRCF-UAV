@@ -1,9 +1,8 @@
 # SRCF-UAV R50
 
-This release packages the R50 radar-camera fusion configuration used by the archived
-October 2025 SRCF-UAV validation run. The model uses one camera, four frames, 64
-radar points and five decoder stages. It is based on SparseBEV and MMDetection3D.
-The corrected implementation requires a new training run to measure its accuracy.
+The R50 model uses one camera, four frames, 64 radar points and five decoder stages.
+It is based on SparseBEV and MMDetection3D. The [released checkpoints](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v1.0)
+come from a 36-epoch retraining run with corrected box dimensions and radar velocity.
 
 ## Environment
 
@@ -40,18 +39,35 @@ training frames and 3,877 validation frames. All validation frames match the
 archived evaluation by camera filename and historical sample ID.
 [Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/main/annotations/ANNOTATIONS.md)
 
-## Train and evaluate
+## Evaluate the released weights
+
+Run these commands from `code/` after preparing the data. Epoch 34 achieved the
+highest validation mAP (91.972%). Set `epoch=36` for the highest NDS (0.65240).
 
 ```bash
 export SRCF_DATA_ROOT=/path/to/nuscenes
-# Optional nuImages Cascade Mask R-CNN R50 backbone initialization.
-export SRCF_PRETRAIN=/path/to/cascade_mask_rcnn_r50_fpn_coco-20e_20e_nuim_20201009_124951-40963960.pth
-torchrun --standalone --nproc_per_node=2 train.py --config configs/srcf_uav_r50.py --work-dir outputs/srcf-r50
-python val.py --config configs/srcf_uav_r50.py --weights outputs/srcf-r50/epoch_36.pth --out-dir submission
+epoch=34
+weights="srcf_uav_r50_epoch_${epoch}.pth"
+mkdir -p pretrain
+curl -fL "https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/$weights" -o "pretrain/$weights"
+python val.py --config configs/srcf_uav_r50_release.py --weights "pretrain/$weights" --out-dir "submission/epoch_$epoch"
 ```
 
-The archived recipe uses 36 epochs and a total batch size of 16. Omit
-`SRCF_PRETRAIN` to initialize from scratch. For a smaller GPU, pass
+## Reproduce training
+
+The release configuration inherits the original R50 architecture, uses MMDetection's
+PyTorch focal loss on GPU and loads data with four workers per GPU. Training used
+two GPUs, a total batch size of 16 and the nuImages Cascade Mask R-CNN R50 initialization.
+The dataset revision is [ed58f4f](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/tree/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations).
+
+```bash
+export SRCF_DATA_ROOT=/path/to/nuscenes
+export SRCF_PRETRAIN=/path/to/cascade_mask_rcnn_r50_fpn_coco-20e_20e_nuim_20201009_124951-40963960.pth
+torchrun --standalone --nproc_per_node=2 train.py --config configs/srcf_uav_r50_release.py --work-dir outputs/srcf-r50
+python val.py --config configs/srcf_uav_r50_release.py --weights outputs/srcf-r50/epoch_36.pth --out-dir submission
+```
+
+Omit `SRCF_PRETRAIN` to initialize from scratch. For a smaller GPU, pass
 `--override batch_size=2` to training. Validation writes global-frame predictions
 to `results_nusc.json` and nuScenes detection metrics to `metrics.json`.
 It evaluates the active validation tokens at XY matching distances of 0.5, 1, 2
