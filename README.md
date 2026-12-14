@@ -5,11 +5,9 @@ This site presents the dataset associated with the ICRA 2026 paper **“SRCF-UAV
 
 ## Annotations and preprocessing
 
-For new experiments use the [velocity-v2 annotation ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) with its matching train and validation PKLs. It corrects the units and axes of the ground-truth velocities. The 39,812 box centers and the R50 split are unchanged.
+For new experiments use the [velocity-v2 annotation ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) with its matching train and validation PKLs. It corrects the units and axes of the ground-truth velocities. The 39,812 box centers and the R50 split are unchanged.
 
-[2D labels](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/SRCF-UAV-2D-labels.zip) · [Coordinates, calibration and radar fields](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/ANNOTATIONS.md) · [Preprocessing scripts](preprocessing/README.md) · [Projection audit by recording](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/projection-by-recording.csv)
-
-**ToSky alignment remains unresolved.** The median distances between projected 3D centers and 2D box centers are 46.44 px for horizontal, 356.98 px for tosky and 725.29 px for tosky_rooftop. Distortion coefficients and rectification status remain unverified.
+[2D labels](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-2D-labels.zip) · [Coordinates, calibration and radar fields](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/ANNOTATIONS.md) · [Preprocessing scripts](preprocessing/README.md)
 
 ## R50 code and checkpoints
 

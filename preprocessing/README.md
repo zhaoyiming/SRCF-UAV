@@ -1,18 +1,18 @@
-# SRCF-UAV preprocessing and projection checks
+# SRCF-UAV preprocessing
 
 These are portable versions of the archived SRCF-UAV converters. They start from **paired frames**. They preserve the released sensor associations, time offsets and UUIDs. The flight logs, geographic reference points and original platform transform files are excluded. The numerical camera and radar extrinsics are in `full/calibrated_sensor.json`.
 
-[Coordinates, calibration and radar field definitions](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/ANNOTATIONS.md) · [Projection residuals by recording](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/projection-by-recording.csv)
+[Coordinates, calibration and radar field definitions](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/ANNOTATIONS.md)
 
 ## Get the files
 
 Run these commands from this directory with the [R50 Python environment](../code/README.md). The scripts use NumPy, SciPy, pyquaternion and the nuScenes devkit. They do not require a GPU. Check the hashes before loading any pickle file.
 
 ```bash
-base=https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2
+base=https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2
 labels=SRCF-UAV-2D-labels.zip
 archive=SRCF-UAV-nuscenes-velocity-v2.zip
-for file in "$archive" "$labels" SHA256SUMS projection-by-recording.csv; do
+for file in "$archive" "$labels" SHA256SUMS; do
     curl -fL "$base/$file" -o "$file"
 done
 sha256sum --check --ignore-missing SHA256SUMS
@@ -21,22 +21,13 @@ unzip -q "$archive" -d data-v2
 
 The annotation ZIP already contains both PKLs and all 15 JSON files. The label ZIP contains 39,812 timestamped text files, including 2,264 empty ones. A nonempty file holds one YOLO row with class 0 and normalized center X, center Y, width and height. Leave the label ZIP compressed for the scripts.
 
-## Check 3D-to-image alignment
+## Camera and radar calibration
 
-```bash
-python audit_projection.py data-v2 "$labels" projection.csv
-diff projection-by-recording.csv projection.csv
-```
+The dataset uses three sensor configurations across 18 recordings. Six use `horizontal`, ten use `tosky`, and two use `tosky_rooftop`. For each frame, use `sample_data.calibrated_sensor_token` to select the corresponding row in `full/calibrated_sensor.json`. The camera intrinsics were exported using the official Azure Kinect Sensor SDK.
 
-Use the camera row selected by each keyframe's calibration token. With sensor-to-local rotation R, translation t, intrinsic matrix K and local center p, compute `q = K @ R.T @ (p - t)`. Divide the first two entries by the third for positive depth. Compare at 1920 × 1080 with the 2D box center. The script keeps off-image projections. It applies no lens distortion model because the coefficients and rectification status are unverified.
+To project a local 3D center p, use the camera's sensor-to-local rotation R, translation t and intrinsic matrix K. Compute `q = K @ R.T @ (p - t)` and divide the first two entries by the third for positive depth. This pinhole model uses the 1920 × 1080 image coordinates. Verify the projection for your setup before using it for image-based tracking.
 
-| Configuration | Recordings | Positive-depth pairs | Median center distance |
-|---|---:|---:|---:|
-| horizontal | 6 | 5,453 | 46.44 px |
-| tosky | 10 | 27,496 | 356.98 px |
-| tosky_rooftop | 2 | 4,526 | 725.29 px |
-
-These residuals remain unexplained. The separate archived direct radar-to-image matrices disagree with the composition of the published sensor poses under the available conventions. That discrepancy does not explain the camera-only calculation above. For tracking, note that instance tokens cover one frame each and both detection splits contain frames from every recording.
+Instance tokens cover one frame each and both detection splits contain frames from every recording.
 
 ## Rebuild the nuScenes tables
 

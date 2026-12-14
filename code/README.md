@@ -24,7 +24,7 @@ sampler against this environment, run `(cd models/csrc && python setup.py build_
 
 ## Data
 
-For new experiments, extract the [velocity-v2 ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) into a fresh data root.
+For new experiments, extract the [velocity-v2 ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) into a fresh data root.
 It includes all 39,812 keyframes from the 18 recordings. Set `SRCF_DATA_ROOT` and
 `SRCF_INFO_DIR` to that directory. Training reads the two PKLs beside `full/`.
 Evaluation reads `full/sample_annotation.json`. Keep all three from the same release.
@@ -33,12 +33,12 @@ See the [preprocessing guide](../preprocessing/README.md) to link the public med
 under `samples/` and `sweeps/`, inspect the 2D labels or reconstruct the indexes.
 The two indexes can also be downloaded separately.
 
-[Training PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl)
+[Training PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl)
 
 The indexes were rebuilt with the October 2025 exporter and contain 15,527
 training frames and 3,877 validation frames. All validation frames match the
 archived evaluation by camera filename and historical sample ID.
-[Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/ANNOTATIONS.md)
+[Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/ANNOTATIONS.md)
 
 ## Evaluate the released weights
 
