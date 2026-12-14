@@ -1,30 +1,36 @@
-This site presents the dataset associated with the ICRA 2026 paper **“SRCF-UAV: Sparse Radar-Camera Fusion for 3D UAV Detection”** ([paper](https://doi.org/10.1109/ICRA57385.2026.11696672)), collected from our research platform and featuring the following sensors:
+# SRCF-UAV
 
-- One mmWave Radar
-- One time-synchronized camera
+[Sparse Radar-Camera Fusion for 3D UAV Detection](https://doi.org/10.1109/ICRA57385.2026.11696672) · ICRA 2026
 
-## Annotations and preprocessing
+## Dataset and annotations
 
-For new experiments use the [velocity-v2 annotation ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) with its matching train and validation PKLs. It corrects the units and axes of the ground-truth velocities. The 39,812 box centers and the R50 split are unchanged.
+| Resource | Download | Contents |
+|---|---|---|
+| Camera and radar data | [Hugging Face](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/tree/main) · [Extraction guide](https://huggingface.co/datasets/mingmingmo/SRCF-UAV#download-and-reconstruction) | 18 synchronized recordings, `part_aa` through `part_aj` |
+| 3D annotations | [nuScenes ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) | 39,812 keyframes, calibration and both PKLs |
+| 2D annotations | [YOLO ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-2D-labels.zip) | One label file per camera keyframe |
+| R50 indexes | [Train PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl) | 15,527 training frames and 3,877 validation frames |
 
-[2D labels](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-2D-labels.zip) · [Coordinates, calibration and radar fields](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/ANNOTATIONS.md) · [Preprocessing scripts](preprocessing/README.md)
+For new experiments, use the camera and radar data with the **velocity-v2** nuScenes ZIP. [Annotation guide](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/ANNOTATIONS.md)
 
-## R50 code and checkpoints
+## Code
 
-The r50-v1.0 checkpoints used the [original R50 annotations](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations/SRCF-UAV-nuscenes-full-annotations.zip) after fixes to box dimensions and signed radar input features. That run used 36 epochs and 3,877 validation frames, with evaluations every two epochs.
+- [R50 source code](code/) · [Setup, training and evaluation](code/README.md)
+- [Preprocessing](preprocessing/) · [Link media](preprocessing/link_media.py) · [Build indexes](preprocessing/build_indexes.py)
 
-**Metric correction (2026-12-14).** The original ground-truth speed values retained their flight-log units (mph) and axis order. The historical mAVE below cannot be interpreted as m/s. NDS also includes this error. These numbers apply only to the original release.
+## R50 checkpoints
 
-| Checkpoint | mAP ↑ | NDS (historical) ↑ | mATE (m) ↓ | mASE ↓ | mAVE (historical) ↓ |
-|---|---:|---:|---:|---:|---:|
-| [Epoch 34](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_34.pth) | **91.972%** | 0.65115 | 0.21394 | 0.02789 | 0.95306 |
-| [Epoch 36](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_36.pth) | 91.912% | **0.65240** | 0.21375 | 0.02463 | 0.95199 |
+| Download | Validation mAP | Selection |
+|---|---:|---|
+| [Epoch 34 (.pth)](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_34.pth) | **91.972%** | Best mAP |
+| [Epoch 36 (.pth)](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_36.pth) | 91.912% | Final epoch |
 
-Epoch 34 had the highest validation mAP. The final checkpoint had the highest NDS. Both downloads contain model weights and the epoch number. See the [training and evaluation instructions](code/README.md) and [release checksums](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/SHA256SUMS).
+To reproduce [r50-v1.0](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v1.0), use the [original annotations](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations/SRCF-UAV-nuscenes-full-annotations.zip). [SHA-256 checksums](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/SHA256SUMS)
 
 ## Citation
 
-If you use some resource from this data suite, please cite it as
+<details>
+<summary>BibTeX</summary>
 
 ```bibtex
 @INPROCEEDINGS{zhao2026SRCFUAV,
@@ -36,9 +42,6 @@ If you use some resource from this data suite, please cite it as
 }
 ```
 
-## Download
+</details>
 
-The synchronized camera and radar recordings are available on [Hugging Face](https://huggingface.co/datasets/mingmingmo/SRCF-UAV).
-
-## License
-The dataset is released under the CC BY 4.0 License.
+Dataset license · [CC BY 4.0](LICENSE)
