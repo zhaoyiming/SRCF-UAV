@@ -2,7 +2,7 @@
 
 The R50 model uses one camera, four frames, 64 radar points and five decoder stages.
 It is based on SparseBEV and MMDetection3D. The [released checkpoints](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v1.0)
-come from a 36-epoch retraining run with corrected box dimensions and radar velocity.
+come from a 36-epoch retraining run with corrected box dimensions and signed radar input features.
 
 ## Environment
 
@@ -24,28 +24,33 @@ sampler against this environment, run `(cd models/csrc && python setup.py build_
 
 ## Data
 
-Set `SRCF_DATA_ROOT` to the nuScenes data root. Extract the annotation ZIP there
-and use its `media_paths.tsv` to link the public camera and radar files under
-`samples/` and `sweeps/`. The ZIP contains the full annotations for 39,812
-keyframes in 18 recordings. [Public media and annotations](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)
+For new experiments, extract the [velocity-v2 ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) into a fresh data root.
+It includes all 39,812 keyframes from the 18 recordings. Set `SRCF_DATA_ROOT` and
+`SRCF_INFO_DIR` to that directory. Training reads the two PKLs beside `full/`.
+Evaluation reads `full/sample_annotation.json`. Keep all three from the same release.
 
-The annotation ZIP includes the two indexes used by the R50 configuration.
-Extract it at `SRCF_DATA_ROOT` so the two PKLs sit beside `full/`. They are
-also available separately. Set `SRCF_INFO_DIR` if you store them elsewhere.
-[Training PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/annotations/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/annotations/nuscenes_infos_val_mingfusion_sweep.pkl)
+See the [preprocessing guide](../preprocessing/README.md) to link the public media
+under `samples/` and `sweeps/`, inspect the 2D labels or reconstruct the indexes.
+The two indexes can also be downloaded separately.
+
+[Training PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl)
 
 The indexes were rebuilt with the October 2025 exporter and contain 15,527
 training frames and 3,877 validation frames. All validation frames match the
 archived evaluation by camera filename and historical sample ID.
-[Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/main/annotations/ANNOTATIONS.md)
+[Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/b361858458246d4783b97706931433fe761e2c68/annotations/velocity-v2/ANNOTATIONS.md)
 
 ## Evaluate the released weights
 
-Run these commands from `code/` after preparing the data. Epoch 34 achieved the
-highest validation mAP (91.972%). Set `epoch=36` for the highest NDS (0.65240).
+Use the [original dataset ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations/SRCF-UAV-nuscenes-full-annotations.zip) to reproduce the r50-v1.0 results.
+The original targets used raw flight-log speed values in mph and their original
+axis order. Historical mAVE cannot be read as m/s, and NDS is also affected.
+Epoch 34 achieved the highest mAP (91.972%) and epoch 36 the highest historical NDS (0.65240).
+Run these commands from `code/` after preparing the matching dataset.
 
 ```bash
 export SRCF_DATA_ROOT=/path/to/nuscenes
+export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
 epoch=34
 weights="srcf_uav_r50_epoch_${epoch}.pth"
 mkdir -p pretrain
@@ -58,10 +63,11 @@ python val.py --config configs/srcf_uav_r50_release.py --weights "pretrain/$weig
 The release configuration inherits the original R50 architecture, uses MMDetection's
 PyTorch focal loss on GPU and loads data with four workers per GPU. Training used
 two GPUs, a total batch size of 16 and the nuImages Cascade Mask R-CNN R50 initialization.
-The dataset revision is [ed58f4f](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/tree/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations).
+The original r50-v1.0 dataset revision is [ed58f4f](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/tree/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations).
 
 ```bash
 export SRCF_DATA_ROOT=/path/to/nuscenes
+export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
 export SRCF_PRETRAIN=/path/to/cascade_mask_rcnn_r50_fpn_coco-20e_20e_nuim_20201009_124951-40963960.pth
 torchrun --standalone --nproc_per_node=2 train.py --config configs/srcf_uav_r50_release.py --work-dir outputs/srcf-r50
 python val.py --config configs/srcf_uav_r50_release.py --weights outputs/srcf-r50/epoch_36.pth --out-dir submission
@@ -84,7 +90,10 @@ in all three dataset configurations for indexes already in the 1.x convention.
 
 Filtered radar seeds contain `[x, y, z, vx, vy]`. Sampled points include intensity
 between `z` and `vx`. Both paths normalize only the spatial coordinates and keep the
-two signed velocity components in m/s. Geometric augmentation rotates and scales
+two signed velocity features. The exporter assumes the scalar radar speed is in m/s
+and rotates `[0, scalar, 0]` into the local frame. Driver units and sign remain
+unverified. Ground-truth velocity in velocity-v2 is separately derived from
+flight logs in grid east/north m/s. Geometric augmentation rotates and scales
 radar observations together with the boxes. The fusion layer reads velocity from the
 box velocity channels.
 
