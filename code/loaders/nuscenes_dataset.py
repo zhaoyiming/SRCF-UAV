@@ -5,12 +5,18 @@ from pyquaternion import Quaternion
 
 from pathlib import Path
 
+from .camera_extrinsics import apply_camera_extrinsics
+
 
 @DATASETS.register_module()
 class CustomNuScenesDataset(NuScenesDataset):
-    def __init__(self, *args, legacy_box_convention=False, **kwargs):
+    def __init__(self, *args, legacy_box_convention=False, camera_extrinsics=None, **kwargs):
         self.legacy_box_convention = legacy_box_convention
         super().__init__(*args, **kwargs)
+        if camera_extrinsics is not None:
+            if self.metadata.get('velocity_convention') != 'utm_grid_xy_mps_v2':
+                raise ValueError('R50 v2.0 requires the velocity-v2 annotation indexes')
+            apply_camera_extrinsics(self.data_infos, self.data_root, camera_extrinsics)
 
     def load_annotations(self, ann_file):
         infos = super().load_annotations(ann_file)

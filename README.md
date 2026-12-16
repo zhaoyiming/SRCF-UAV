@@ -10,6 +10,7 @@
 | 3D annotations | [nuScenes ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) |
 | 2D annotations | [YOLO ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-2D-labels.zip) |
 | R50 indexes | [Train PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl) |
+| Camera extrinsics | [R50 v2.0 JSON](code/configs/camera_extrinsics.json) |
 
 ## Code
 
@@ -17,10 +18,13 @@
 
 ## R50 results and checkpoints
 
-| Checkpoint | mAP ↑ | NDS (v1.0) ↑ | mATE (m) ↓ | mASE ↓ |
-|---|---:|---:|---:|---:|
-| [Epoch 34](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_34.pth) | **91.972%** | 0.65115 | 0.21394 | 0.02789 |
-| [Epoch 36](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/srcf_uav_r50_epoch_36.pth) | 91.912% | **0.65240** | **0.21375** | **0.02463** |
+| Checkpoint | mAP ↑ | NDS ↑ | mATE (m) ↓ | mASE ↓ | mAOE (rad) ↓ | mAVE (m/s) ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| [R50 v2.0 · Epoch 32](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v2.0/srcf_uav_r50_epoch_32.pth) | **93.870%** | **0.73171** | 0.16103 | 0.03022 | 0.81041 | 0.37468 |
+
+The [v2.0 configuration](code/configs/srcf_uav_r50_v2.py) applies the updated camera extrinsics to the velocity-v2 indexes above. Epoch 32 had the highest validation NDS.
+
+[Evaluation instructions](code/README.md#evaluate-r50-v20) · [Earlier checkpoints](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v1.0)
 
 ## Citation
 

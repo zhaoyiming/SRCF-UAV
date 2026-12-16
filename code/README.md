@@ -1,8 +1,8 @@
 # SRCF-UAV R50
 
 The R50 model uses one camera, four frames, 64 radar points and five decoder stages.
-It is based on SparseBEV and MMDetection3D. The [released checkpoints](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v1.0)
-come from a 36-epoch retraining run with corrected box dimensions and signed radar input features.
+It is based on SparseBEV and MMDetection3D. [R50 v2.0](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0)
+uses updated camera extrinsics and velocity-v2 annotations.
 
 ## Environment
 
@@ -40,7 +40,25 @@ training frames and 3,877 validation frames. All validation frames match the
 archived evaluation by camera filename and historical sample ID.
 [Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/ANNOTATIONS.md)
 
-## Evaluate the released weights
+## Evaluate R50 v2.0
+
+Run from `code/` with the velocity-v2 data and linked media described above.
+
+```bash
+export SRCF_DATA_ROOT=/path/to/nuscenes
+export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
+mkdir -p pretrain
+curl -fL https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v2.0/srcf_uav_r50_epoch_32.pth -o pretrain/srcf_uav_r50_epoch_32.pth
+python val.py --config configs/srcf_uav_r50_v2.py --weights pretrain/srcf_uav_r50_epoch_32.pth --out-dir submission/r50-v2
+```
+
+The [v2.0 configuration](configs/srcf_uav_r50_v2.py) loads [camera_extrinsics.json](configs/camera_extrinsics.json)
+for keyframes and camera sweeps in memory. The original indexes, intrinsics and frame pairing stay unchanged.
+For direct projection, look up the scene name in `recordings`, then use the corresponding
+`T_camera_from_local` on local XYZ coordinates in metres. The matrix includes the reference offset.
+This recalibration was introduced after the paper.
+
+## Evaluate R50 v1.0
 
 Use the [original dataset ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations/SRCF-UAV-nuscenes-full-annotations.zip) to reproduce the r50-v1.0 results.
 The original targets used raw flight-log speed values in mph and their original
@@ -58,7 +76,7 @@ curl -fL "https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/$wei
 python val.py --config configs/srcf_uav_r50_release.py --weights "pretrain/$weights" --out-dir "submission/epoch_$epoch"
 ```
 
-## Reproduce training
+## Train R50 v1.0
 
 The release configuration inherits the original R50 architecture, uses MMDetection's
 PyTorch focal loss on GPU and loads data with four workers per GPU. Training used
