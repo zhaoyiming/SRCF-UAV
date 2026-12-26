@@ -4,11 +4,11 @@
 
 **面向无人机三维检测的稀疏雷达与相机融合** · [ICRA 2026](https://doi.org/10.1109/ICRA57385.2026.11696672)
 
-[数据集](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)　·　[R50 代码](code/)　·　[训练与评估](code/README.md)　·　[模型权重](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0)　·　[离线演示](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.html?download=true)
+[数据集](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)　·　[R50 代码](code/)　·　[训练与评估](code/README.md)　·　[模型权重](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0)　·　[离线演示](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true)
 
-[![真实相机帧、二维标注框和投影到画面内的两个雷达点](docs/radar-preview.png)](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.html?download=true)
+[![真实相机帧、二维标注框和投影到画面内的两个雷达点](docs/radar-preview.png)](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true)
 
-[下载演示](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.html?download=true)，用浏览器打开 HTML 文件即可在真实画面上切换二维标注框和雷达点。雷达点没有目标身份标注。[投影脚本](https://gist.github.com/6937acc6529376e1021a599e67df62d3)
+[下载演示](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true)，解压后用浏览器打开 HTML 文件即可在真实画面上切换二维标注框和雷达点。雷达点没有目标身份标注。[投影脚本](https://gist.github.com/6937acc6529376e1021a599e67df62d3)
 
 ## 数据与标注
 

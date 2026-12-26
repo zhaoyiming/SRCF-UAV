@@ -4,11 +4,11 @@
 
 **Sparse Radar-Camera Fusion for 3D UAV Detection** · [ICRA 2026](https://doi.org/10.1109/ICRA57385.2026.11696672)
 
-[Dataset](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)　·　[R50 code](code/)　·　[Train and evaluate](code/README.md)　·　[Checkpoint](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0)　·　[Offline demo](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.html?download=true)
+[Dataset](https://huggingface.co/datasets/mingmingmo/SRCF-UAV)　·　[R50 code](code/)　·　[Train and evaluate](code/README.md)　·　[Checkpoint](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0)　·　[Offline demo](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true)
 
-[![RGB frame with its 2D label and two projected radar returns](docs/radar-preview.png)](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.html?download=true)
+[![RGB frame with its 2D label and two projected radar returns](docs/radar-preview.png)](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true)
 
-[Download the demo](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.html?download=true) and open the HTML file in a browser. Toggle the 2D label and radar points on a real frame. The points have no target IDs. [Projection script](https://gist.github.com/6937acc6529376e1021a599e67df62d3)
+[Download the demo](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true) and open the extracted HTML file in a browser. Toggle the 2D label and radar points on a real frame. The points have no target IDs. [Projection script](https://gist.github.com/6937acc6529376e1021a599e67df62d3)
 
 ## Dataset and annotations
 
