@@ -58,6 +58,31 @@ For direct projection, look up the scene name in `recordings`, then use the corr
 `T_camera_from_local` on local XYZ coordinates in metres. The matrix includes the reference offset.
 This recalibration was introduced after the paper.
 
+## Train R50 v2.0
+
+Run from `code/` after linking the media to the velocity-v2 data root. Use the
+nuImages Cascade Mask R-CNN R50 initialization from the
+[MMDetection3D model zoo](https://github.com/open-mmlab/mmdetection3d/tree/v1.0.0rc6/configs/nuimages).
+
+```bash
+export SRCF_DATA_ROOT=/path/to/nuscenes
+export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
+export SRCF_PRETRAIN=/path/to/cascade_mask_rcnn_r50_fpn_coco-20e_20e_nuim_20201009_124951-40963960.pth
+python train.py --config configs/srcf_uav_r50_v2.py --work-dir outputs/r50-v2
+python val.py --config configs/srcf_uav_r50_v2.py --weights outputs/r50-v2/epoch_32.pth --out-dir submission/r50-v2-local
+```
+
+The release run used one H100, batch size 16, eight loader workers, seed 42 and
+36 epochs. The learning rate starts with a 1,000-step warmup to 0.0002 and
+follows a cosine schedule. Checkpoints and validation run every two epochs.
+Epoch 32 was selected by NDS. The public single-GPU entry point uses the
+standard sampler and AdamW. The release run used a one-rank distributed group
+sampler and grouped AdamW updates. Exact training order and scores may vary.
+
+The v2 indexes split keyframes within recordings. Nearby samples can share
+historical camera or radar inputs. For independent flight evaluation, split
+whole recordings before collecting history and train on the resulting split.
+
 ## Evaluate R50 v1.0
 
 Use the [original dataset ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations/SRCF-UAV-nuscenes-full-annotations.zip) to reproduce the r50-v1.0 results.

@@ -40,7 +40,7 @@ The input `paired-frames.json.gz` is a compact reconstruction from the released 
 
 ## Rebuild the R50 indexes
 
-Extract the [public media archive](https://huggingface.co/datasets/mingmingmo/SRCF-UAV#download-and-reconstruction) separately. Point `media` to the directory containing `processed_data/`. The linker verifies file sizes and CRC32 before creating symlinks. Add `--radar-only` to the linker if you only want to build indexes. Training also requires camera images.
+Extract the [public media archive](https://huggingface.co/datasets/mingmingmo/SRCF-UAV#reconstruct-the-media-archive) separately. Point `media` to the directory containing `processed_data/`. The linker verifies file sizes and CRC32 before creating symlinks. Add `--radar-only` to the linker if you only want to build indexes. Training also requires camera images.
 
 ```bash
 media=/path/to/extracted-media
