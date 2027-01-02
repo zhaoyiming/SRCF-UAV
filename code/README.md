@@ -1,8 +1,9 @@
 # SRCF-UAV R50
 
 The R50 model uses one camera, four frames, 64 radar points and five decoder stages.
-It is based on SparseBEV and MMDetection3D. [R50 v2.0](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0)
-uses updated camera extrinsics and velocity-v2 annotations.
+It is based on SparseBEV and MMDetection3D. [R50 v3.0](https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v3.0)
+uses the current frame and three fixed past frames per sample. The training and
+validation splits share no RGB images or radar scans.
 
 ## Environment
 
@@ -22,103 +23,76 @@ python -m unittest discover -s tests -v
 The default image sampler uses PyTorch. To build the optional SparseBEV CUDA
 sampler against this environment, run `(cd models/csrc && python setup.py build_ext --inplace)`.
 
-## Data
+## Prepare R50 v3.0
 
-For new experiments, extract the [velocity-v2 ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) into a fresh data root.
-It includes all 39,812 keyframes from the 18 recordings. Set `SRCF_DATA_ROOT` and
-`SRCF_INFO_DIR` to that directory. Training reads the two PKLs beside `full/`.
-Evaluation reads `full/sample_annotation.json`. Keep all three from the same release.
-
-See the [preprocessing guide](../preprocessing/README.md) to link the public media
-under `samples/` and `sweeps/`, inspect the 2D labels or reconstruct the indexes.
-The two indexes can also be downloaded separately.
-
-[Training PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl)
-
-The indexes were rebuilt with the October 2025 exporter and contain 15,527
-training frames and 3,877 validation frames. All validation frames match the
-archived evaluation by camera filename and historical sample ID.
-[Split and verification details](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/blob/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/ANNOTATIONS.md)
-
-## Evaluate R50 v2.0
-
-Run from `code/` with the velocity-v2 data and linked media described above.
+Follow the [data preparation guide](../preprocessing/README.md#get-the-files)
+to extract the velocity-v2 annotation tables and link the camera and radar files.
+From `code/`, point `SRCF_DATA_ROOT` at the directory containing `full/`,
+`samples/` and `sweeps/`. Keep the v3.0 indexes in their own directory.
 
 ```bash
-export SRCF_DATA_ROOT=/path/to/nuscenes
-export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
-mkdir -p pretrain
-curl -fL https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v2.0/srcf_uav_r50_epoch_32.pth -o pretrain/srcf_uav_r50_epoch_32.pth
-python val.py --config configs/srcf_uav_r50_v2.py --weights pretrain/srcf_uav_r50_epoch_32.pth --out-dir submission/r50-v2
+export SRCF_DATA_ROOT="$(realpath ../preprocessing/data-v2)"
+export SRCF_INFO_DIR="$SRCF_DATA_ROOT/r50-v3"
+release=https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0
+mkdir -p pretrain/r50-v3
+(
+    set -e
+    cd pretrain/r50-v3
+    for file in SHA256SUMS srcf_uav_r50_v3_indexes.zip srcf_uav_r50_epoch_34.pth; do
+        curl -fL "$release/$file" -o "$file"
+    done
+    sha256sum --check --ignore-missing SHA256SUMS
+    unzip -q srcf_uav_r50_v3_indexes.zip -d "$SRCF_INFO_DIR"
+)
 ```
 
-The [v2.0 configuration](configs/srcf_uav_r50_v2.py) loads [camera_extrinsics.json](configs/camera_extrinsics.json)
-for keyframes and camera sweeps in memory. The original indexes, intrinsics and frame pairing stay unchanged.
-For direct projection, look up the scene name in `recordings`, then use the corresponding
-`T_camera_from_local` on local XYZ coordinates in metres. The matrix includes the reference offset.
-This recalibration was introduced after the paper.
+The [v3.0 configuration](configs/srcf_uav_r50_v3.py) expects the two PKLs in
+`SRCF_INFO_DIR`. They contain the corrected camera poses, velocity-v2 targets
+and three ordered camera sweeps per example. Evaluation also reads
+`$SRCF_DATA_ROOT/full/sample_annotation.json`.
 
-## Train R50 v2.0
+## Evaluate R50 v3.0
 
-Run from `code/` after linking the media to the velocity-v2 data root. Use the
-nuImages Cascade Mask R-CNN R50 initialization from the
+Use epoch 34 for the best NDS. To reproduce the best mAP, substitute
+`srcf_uav_r50_epoch_28.pth` in both the download and evaluation commands.
+
+```bash
+python val.py --config configs/srcf_uav_r50_v3.py --weights pretrain/r50-v3/srcf_uav_r50_epoch_34.pth --out-dir submission/r50-v3
+```
+
+## Train R50 v3.0
+
+Use the nuImages Cascade Mask R-CNN R50 initialization from the
 [MMDetection3D model zoo](https://github.com/open-mmlab/mmdetection3d/tree/v1.0.0rc6/configs/nuimages).
+Keep the data variables from the preparation step.
 
 ```bash
-export SRCF_DATA_ROOT=/path/to/nuscenes
-export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
 export SRCF_PRETRAIN=/path/to/cascade_mask_rcnn_r50_fpn_coco-20e_20e_nuim_20201009_124951-40963960.pth
-python train.py --config configs/srcf_uav_r50_v2.py --work-dir outputs/r50-v2
-python val.py --config configs/srcf_uav_r50_v2.py --weights outputs/r50-v2/epoch_32.pth --out-dir submission/r50-v2-local
+torchrun --standalone --nproc_per_node=1 train.py --config configs/srcf_uav_r50_v3.py --work-dir outputs/r50-v3
 ```
 
-The release run used one H100, batch size 16, eight loader workers, seed 42 and
-36 epochs. The learning rate starts with a 1,000-step warmup to 0.0002 and
-follows a cosine schedule. Checkpoints and validation run every two epochs.
-Epoch 32 was selected by NDS. The public single-GPU entry point uses the
-standard sampler and AdamW. The release run used a one-rank distributed group
-sampler and grouped AdamW updates. Exact training order and scores may vary.
+The release run used one H100, batch size 16, eight workers, seed 42 and grouped
+AdamW updates. Each epoch covers 12,780 samples in 799 batches with four padding
+slots. The learning rate warms up to 0.0002 over 1,000 steps and then follows a
+cosine schedule. Training runs for 36 epochs. Every two epochs the runner evaluates
+all 3,877 validation examples and updates `best_NDS.pth` and `best_mAP.pth`
+independently. [Validation history](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/validation.csv)
 
-The v2 indexes split keyframes within recordings. Nearby samples can share
-historical camera or radar inputs. For independent flight evaluation, split
-whole recordings before collecting history and train on the resulting split.
+Both splits use the same 18 recordings. For 3,572 validation frames, the nearest
+training keyframe in that recording is within 0.5 s. Measuring generalization to
+new flights requires holding out entire recordings before constructing histories.
 
-## Evaluate R50 v1.0
+## Previous releases
 
-Use the [original dataset ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations/SRCF-UAV-nuscenes-full-annotations.zip) to reproduce the r50-v1.0 results.
-The original targets used raw flight-log speed values in mph and their original
-axis order. Historical mAVE cannot be read as m/s, and NDS is also affected.
-Epoch 34 achieved the highest mAP (91.972%) and epoch 36 the highest historical NDS (0.65240).
-Run these commands from `code/` after preparing the matching dataset.
+Use the matching code, data and weights for
+[R50 v2.0](https://github.com/zhaoyiming/SRCF-UAV/blob/r50-v2.0/code/README.md)
+or [R50 v1.0](https://github.com/zhaoyiming/SRCF-UAV/blob/r50-v1.0/code/README.md).
+The v1.0 velocity labels used raw flight-log values in mph and a different axis
+order. This affects historical mAVE and NDS.
 
-```bash
-export SRCF_DATA_ROOT=/path/to/nuscenes
-export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
-epoch=34
-weights="srcf_uav_r50_epoch_${epoch}.pth"
-mkdir -p pretrain
-curl -fL "https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v1.0/$weights" -o "pretrain/$weights"
-python val.py --config configs/srcf_uav_r50_release.py --weights "pretrain/$weights" --out-dir "submission/epoch_$epoch"
-```
+## Evaluation details
 
-## Train R50 v1.0
-
-The release configuration inherits the original R50 architecture, uses MMDetection's
-PyTorch focal loss on GPU and loads data with four workers per GPU. Training used
-two GPUs, a total batch size of 16 and the nuImages Cascade Mask R-CNN R50 initialization.
-The original r50-v1.0 dataset revision is [ed58f4f](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/tree/ed58f4f90d41a26200b5a461bad4f6f1dbdcbc92/annotations).
-
-```bash
-export SRCF_DATA_ROOT=/path/to/nuscenes
-export SRCF_INFO_DIR="$SRCF_DATA_ROOT"
-export SRCF_PRETRAIN=/path/to/cascade_mask_rcnn_r50_fpn_coco-20e_20e_nuim_20201009_124951-40963960.pth
-torchrun --standalone --nproc_per_node=2 train.py --config configs/srcf_uav_r50_release.py --work-dir outputs/srcf-r50
-python val.py --config configs/srcf_uav_r50_release.py --weights outputs/srcf-r50/epoch_36.pth --out-dir submission
-```
-
-Omit `SRCF_PRETRAIN` to initialize from scratch. For a smaller GPU, pass
-`--override batch_size=2` to training. Validation writes global-frame predictions
-to `results_nusc.json` and nuScenes detection metrics to `metrics.json`.
+Validation writes global-frame predictions to `results_nusc.json` and nuScenes detection metrics to `metrics.json`.
 It evaluates the active validation tokens at XY matching distances of 0.5, 1, 2
 and 4 m with a 30 m class range. The archive contains no behavioral attributes.
 Orientation metrics use the archived quaternions, which were generated using

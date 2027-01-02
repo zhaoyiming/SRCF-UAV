@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://doi.org/10.1109/ICRA57385.2026.11696672"><img alt="Paper · ICRA 2026" src="https://img.shields.io/badge/Paper-ICRA%202026-ad3847?style=flat-square" height="22"></a>
   <a href="https://huggingface.co/datasets/mingmingmo/SRCF-UAV"><img alt="Data · Hugging Face" src="https://img.shields.io/badge/Data-Hugging%20Face-ab5b18?style=flat-square" height="22"></a>
-  <a href="https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0"><img alt="Weights · R50 v2.0" src="https://img.shields.io/badge/Weights-R50%20v2.0-1f6596?style=flat-square" height="22"></a>
+  <a href="https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v3.0"><img alt="Weights · R50 v3.0" src="https://img.shields.io/badge/Weights-R50%20v3.0-1f6596?style=flat-square" height="22"></a>
   <a href="https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true"><img alt="Demo · Radar + RGB" src="https://img.shields.io/badge/Demo-Radar%20%2B%20RGB-087e75?style=flat-square" height="22"></a>
 </p>
 
@@ -24,18 +24,21 @@
 | 相机与雷达数据 | [Hugging Face](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/tree/main) |
 | 三维标注 | [nuScenes ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) |
 | 二维标注 | [YOLO ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-2D-labels.zip) |
-| R50 索引 | [训练集 PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [验证集 PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl) |
-| 相机外参 | [R50 v2.0 JSON](code/configs/camera_extrinsics.json) |
+| R50 v3.0 索引 | [训练与验证 PKL、划分与核查记录](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/srcf_uav_r50_v3_indexes.zip) |
+| 相机外参 | [JSON](code/configs/camera_extrinsics.json)（已写入 v3.0 索引） |
 
-velocity-v2 压缩包已包含两份 R50 索引。已有配套标注表时，可单独下载 PKL。[数据准备](preprocessing/README.md)
+将 velocity-v2 三维标注表与 v3.0 索引配套使用。[数据准备](preprocessing/README.md)
 
-## R50 验证结果
+## R50 v3.0 验证结果
+
+训练集 12,780 条，验证集 3,877 条。两者来自同一批 18 段录制，原始图像和雷达扫描的跨集交集均为 0。每条样本使用当前帧和按近似等时距选取的三张历史帧。
 
 | 权重 | mAP ↑ | NDS ↑ | mATE (m) ↓ | mASE ↓ | mAOE (rad) ↓ | mAVE (m/s) ↓ |
 |---|---:|---:|---:|---:|---:|---:|
-| [R50 v2.0 · 第 32 轮](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v2.0/srcf_uav_r50_epoch_32.pth) | **93.870%** | **0.73171** | 0.16103 | 0.03022 | 0.81041 | 0.37468 |
+| [第 34 轮 · NDS 最高](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/srcf_uav_r50_epoch_34.pth) | 93.016% | **0.69570** | 0.17725 | 0.02981 | 0.95753 | 0.52926 |
+| [第 28 轮 · mAP 最高](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/srcf_uav_r50_epoch_28.pth) | **93.360%** | 0.69200 | 0.17857 | 0.03131 | 0.99510 | 0.54307 |
 
-[v2.0 配置](code/configs/srcf_uav_r50_v2.py)在内存中应用更新后的相机外参。第 32 轮在 3,877 帧验证集上的 NDS 最高。[运行评估](code/README.md#evaluate-r50-v20)
+[训练与评估](code/README.md) · [训练期间的 18 次验证](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/validation.csv) · [文件校验值](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/SHA256SUMS)
 
 ## 雷达投影演示
 

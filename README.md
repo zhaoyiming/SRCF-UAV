@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://doi.org/10.1109/ICRA57385.2026.11696672"><img alt="Paper · ICRA 2026" src="https://img.shields.io/badge/Paper-ICRA%202026-ad3847?style=flat-square" height="22"></a>
   <a href="https://huggingface.co/datasets/mingmingmo/SRCF-UAV"><img alt="Data · Hugging Face" src="https://img.shields.io/badge/Data-Hugging%20Face-ab5b18?style=flat-square" height="22"></a>
-  <a href="https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v2.0"><img alt="Weights · R50 v2.0" src="https://img.shields.io/badge/Weights-R50%20v2.0-1f6596?style=flat-square" height="22"></a>
+  <a href="https://github.com/zhaoyiming/SRCF-UAV/releases/tag/r50-v3.0"><img alt="Weights · R50 v3.0" src="https://img.shields.io/badge/Weights-R50%20v3.0-1f6596?style=flat-square" height="22"></a>
   <a href="https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/main/SRCF-UAV-demo.zip?download=true"><img alt="Demo · Radar + RGB" src="https://img.shields.io/badge/Demo-Radar%20%2B%20RGB-087e75?style=flat-square" height="22"></a>
 </p>
 
@@ -24,18 +24,21 @@
 | Camera and radar data | [Hugging Face](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/tree/main) |
 | 3D annotations | [nuScenes ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-nuscenes-velocity-v2.zip) |
 | 2D annotations | [YOLO ZIP](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/SRCF-UAV-2D-labels.zip) |
-| R50 indexes | [Train PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_train_mingfusion_sweep.pkl) · [Validation PKL](https://huggingface.co/datasets/mingmingmo/SRCF-UAV/resolve/ffb6791b9bd496ee508ba77fd8330aa77398b003/annotations/velocity-v2/nuscenes_infos_val_mingfusion_sweep.pkl) |
-| Camera extrinsics | [R50 v2.0 JSON](code/configs/camera_extrinsics.json) |
+| R50 v3.0 indexes | [Train and validation PKLs, split and audit](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/srcf_uav_r50_v3_indexes.zip) |
+| Camera extrinsics | [JSON](code/configs/camera_extrinsics.json) · included in the v3.0 indexes |
 
-The velocity-v2 ZIP includes both R50 indexes. Use the individual PKLs only if you already have the matching tables. [Data preparation](preprocessing/README.md)
+Use the velocity-v2 annotation tables with the v3.0 indexes. [Data preparation](preprocessing/README.md)
 
-## R50 validation
+## R50 v3.0 validation
+
+The 12,780 training and 3,877 validation samples come from the same 18 recordings. The splits share no RGB images or radar scans. Each sample uses the current frame and three earlier frames at approximately equal time intervals.
 
 | Checkpoint | mAP ↑ | NDS ↑ | mATE (m) ↓ | mASE ↓ | mAOE (rad) ↓ | mAVE (m/s) ↓ |
 |---|---:|---:|---:|---:|---:|---:|
-| [R50 v2.0 · Epoch 32](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v2.0/srcf_uav_r50_epoch_32.pth) | **93.870%** | **0.73171** | 0.16103 | 0.03022 | 0.81041 | 0.37468 |
+| [Epoch 34 · best NDS](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/srcf_uav_r50_epoch_34.pth) | 93.016% | **0.69570** | 0.17725 | 0.02981 | 0.95753 | 0.52926 |
+| [Epoch 28 · best mAP](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/srcf_uav_r50_epoch_28.pth) | **93.360%** | 0.69200 | 0.17857 | 0.03131 | 0.99510 | 0.54307 |
 
-The [v2.0 configuration](code/configs/srcf_uav_r50_v2.py) applies updated camera extrinsics in memory. We selected epoch 32 by NDS on 3,877 validation frames. [Run evaluation](code/README.md#evaluate-r50-v20)
+[Training and evaluation](code/README.md) · [All 18 evaluations during training](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/validation.csv) · [Checksums](https://github.com/zhaoyiming/SRCF-UAV/releases/download/r50-v3.0/SHA256SUMS)
 
 ## Radar projection demo
 

@@ -10,7 +10,13 @@ from .camera_extrinsics import apply_camera_extrinsics
 
 @DATASETS.register_module()
 class CustomNuScenesDataset(NuScenesDataset):
-    def __init__(self, *args, legacy_box_convention=False, camera_extrinsics=None, **kwargs):
+    strict_timegrid = False
+
+    def __init__(self, *args, legacy_box_convention=False, camera_extrinsics=None,
+                 strict_timegrid=False, **kwargs):
+        if strict_timegrid and camera_extrinsics is not None:
+            raise ValueError('R50 v3.0 indexes already include calibrated camera poses')
+        self.strict_timegrid = strict_timegrid
         self.legacy_box_convention = legacy_box_convention
         super().__init__(*args, **kwargs)
         if camera_extrinsics is not None:
@@ -20,6 +26,12 @@ class CustomNuScenesDataset(NuScenesDataset):
 
     def load_annotations(self, ann_file):
         infos = super().load_annotations(ann_file)
+        metadata = getattr(self, 'metadata', {})
+        if self.strict_timegrid != (metadata.get('history_policy') == 'strict_timegrid_v1'):
+            raise ValueError('Index and configuration disagree about strict_timegrid')
+        if self.strict_timegrid and (metadata.get('sweeps_num') != 3 or
+                                     metadata.get('velocity_convention') != 'utm_grid_xy_mps_v2'):
+            raise ValueError('R50 v3.0 requires three camera sweeps and velocity-v2 targets')
         for info in infos:
             for view in [info.get('cams', {})] + info.get('sweeps', []):
                 for camera in view.values():
@@ -43,6 +55,9 @@ class CustomNuScenesDataset(NuScenesDataset):
         return infos
 
     def collect_sweeps(self, index, into_past=60):
+        if self.strict_timegrid:
+            # Each v3 row contains the entire history selected for this sample.
+            return self.data_infos[index]['sweeps']
         all_sweeps_prev = []
         curr_index = index
         while curr_index >= 0 and len(all_sweeps_prev) < into_past:
@@ -70,7 +85,7 @@ class CustomNuScenesDataset(NuScenesDataset):
 
         input_dict = dict(
             sample_idx=info['token'],
-            sweeps={'prev': sweeps_prev},
+            sweeps={'prev': sweeps_prev, 'strict_timegrid': self.strict_timegrid},
             timestamp=info['timestamp'] / 1e6,
             ego2global_translation=ego2global_translation,
             ego2global_rotation=ego2global_rotation,

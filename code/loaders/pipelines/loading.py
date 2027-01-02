@@ -55,11 +55,23 @@ class LoadMultiViewImageFromMultiSweeps(object):
 
     def load_offline(self, results):
         timestamp = results['img_timestamp'][0]
-        results['sweeps']['prev'] = [
-            sweep
-            for sweep in results['sweeps']['prev']
-            if 'CAM_FRONT' in sweep and 0 <= timestamp - sweep['CAM_FRONT']['timestamp'] / 1e6 <= 0.5
-        ]
+        frozen = results['sweeps'].get('strict_timegrid', False)
+        previous = results['sweeps']['prev']
+        if frozen:
+            if self.sweeps_num != 3 or len(previous) != 3 or any('CAM_FRONT' not in v for v in previous):
+                raise ValueError('Missing selected history')
+            stamps = [round(timestamp * 1e6)] + [v['CAM_FRONT']['timestamp'] for v in previous]
+            names = [os.path.basename(results['filename'][0])] + [
+                os.path.basename(v['CAM_FRONT']['data_path']) for v in previous
+            ]
+            if (any(a <= b for a, b in zip(stamps, stamps[1:]))
+                    or stamps[0] - stamps[-1] > 600_000 or len(set(names)) != len(names)):
+                raise ValueError('Invalid strict history: duplicate, future, or out of window')
+        else:
+            results['sweeps']['prev'] = [
+                sweep for sweep in previous if 'CAM_FRONT' in sweep
+                and 0 <= timestamp - sweep['CAM_FRONT']['timestamp'] / 1e6 <= 0.5
+            ]
 
         cam_types = ['CAM_FRONT']
 
@@ -71,7 +83,9 @@ class LoadMultiViewImageFromMultiSweeps(object):
                     results['filename'].append(results['filename'][j])
                     results['lidar2img'].append(np.copy(results['lidar2img'][j]))
         else:
-            if self.test_mode:
+            if frozen:
+                choices = range(self.sweeps_num)
+            elif self.test_mode:
                 interval = self.test_interval
                 choices = [(k + 1) * interval - 1 for k in range(self.sweeps_num)]
             elif len(results['sweeps']['prev']) <= self.sweeps_num:
@@ -113,4 +127,6 @@ class LoadMultiViewImageFromMultiSweeps(object):
         return results
 
     def __call__(self, results):
-        return self.load_offline(results) if self.sweeps_num else results
+        if self.sweeps_num or results.get('sweeps', {}).get('strict_timegrid', False):
+            return self.load_offline(results)
+        return results

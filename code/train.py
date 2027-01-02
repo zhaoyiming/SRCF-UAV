@@ -52,6 +52,8 @@ def main():
 
     local_rank = int(os.environ['LOCAL_RANK'])
     world_size = int(os.environ['WORLD_SIZE'])
+    # torchrun with one worker uses the same group sampler as the v3 release.
+    distributed = world_size > 1 or ('RANK' in os.environ and bool(cfgs.get('speed_mode')))
 
     work_dir = args.work_dir or (
         os.path.dirname(cfgs.resume_from)
@@ -59,7 +61,7 @@ def main():
         else os.path.join('outputs', 'SRCF-UAV', datetime.now().strftime('%Y%m%d-%H%M%S'))
     )
     torch.cuda.set_device(local_rank)
-    if world_size > 1:
+    if distributed:
         dist.init_process_group('nccl', init_method='env://')
         shared = [work_dir]
         dist.broadcast_object_list(shared, src=0)
@@ -88,7 +90,7 @@ def main():
         samples_per_gpu=cfgs.batch_size // world_size,
         workers_per_gpu=cfgs.data.workers_per_gpu,
         num_gpus=world_size,
-        dist=world_size > 1,
+        dist=distributed,
         shuffle=True,
         seed=cfgs.seed,
     )
@@ -100,13 +102,18 @@ def main():
         samples_per_gpu=1,
         workers_per_gpu=cfgs.data.workers_per_gpu,
         num_gpus=world_size,
-        dist=world_size > 1,
+        dist=distributed,
         shuffle=False,
     )
 
     logging.info('Creating model: %s' % cfgs.model.type)
+    if cfgs.get('speed_mode'):
+        set_random_seed(cfgs.seed, deterministic=True)
     model = build_model(cfgs.model)
     model.init_weights()
+    if cfgs.get('speed_mode'):
+        from r50_speed import configure
+        configure(model, cfgs.speed_mode)
     model.cuda()
     model.train()
 
@@ -114,7 +121,7 @@ def main():
     logging.info('Trainable parameters: %d (%.1fM)' % (n_params, n_params / 1e6))
     logging.info('Batch size per GPU: %d' % (cfgs.batch_size // world_size))
 
-    if world_size > 1:
+    if distributed:
         model = MMDistributedDataParallel(
             model, [local_rank], broadcast_buffers=False, find_unused_parameters=True
         )
@@ -141,12 +148,12 @@ def main():
     runner.register_custom_hooks(dict(type='DistSamplerSeedHook'))
 
     if cfgs.eval_config['interval'] > 0:
-        if world_size > 1:
-            runner.register_hook(
-                DistEvalHook(val_loader, interval=cfgs.eval_config['interval'], gpu_collect=True)
-            )
-        else:
-            runner.register_hook(EvalHook(val_loader, interval=cfgs.eval_config['interval']))
+        hook = DistEvalHook if distributed else EvalHook
+        if cfgs.get('keep_best', False):
+            from r50_eval import R50Eval, R50SingleEval
+            hook = R50Eval if distributed else R50SingleEval
+        options = dict(gpu_collect=True) if distributed else {}
+        runner.register_hook(hook(val_loader, interval=cfgs.eval_config['interval'], **options))
 
     if cfgs.resume_from is not None:
         logging.info('Resuming from %s' % cfgs.resume_from)
@@ -163,6 +170,8 @@ def main():
                 map_location='cpu',
             )
 
+    if cfgs.get('speed_mode'):
+        set_random_seed(cfgs.seed, deterministic=True)
     runner.run([train_loader], [('train', 1)])
 
 

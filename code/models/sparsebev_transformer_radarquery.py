@@ -297,6 +297,9 @@ class SparseBEVTransformerDecoderLayer(BaseModule):
 class SparseBEVSelfAttention(BaseModule):
     """Scale-adaptive Self Attention"""
 
+    use_checkpoint = True
+    fast_path = False
+
     def __init__(self, embed_dims=256, num_heads=8, dropout=0.1, pc_range=[], init_cfg=None):
         super().__init__(init_cfg)
         self.pc_range = pc_range
@@ -321,13 +324,16 @@ class SparseBEVSelfAttention(BaseModule):
         attn_mask = dist[:, None, :, :] * tau[..., None]  # [B, 8, Q, Q]
 
         if pre_attn_mask is not None:  # for query denoising
-            attn_mask[:, :, pre_attn_mask] = float('-inf')
+            if self.fast_path:
+                attn_mask.masked_fill_(pre_attn_mask, float('-inf'))
+            else:
+                attn_mask[:, :, pre_attn_mask] = float('-inf')
 
         attn_mask = attn_mask.flatten(0, 1)  # [Bx8, Q, Q]
         return self.attention(query_feat, attn_mask=attn_mask)
 
     def forward(self, query_bbox, query_feat, pre_attn_mask):
-        if self.training and query_feat.requires_grad:
+        if self.use_checkpoint and self.training and query_feat.requires_grad:
             return cp(self.inner_forward, query_bbox, query_feat, pre_attn_mask, use_reentrant=False)
         else:
             return self.inner_forward(query_bbox, query_feat, pre_attn_mask)
@@ -336,6 +342,8 @@ class SparseBEVSelfAttention(BaseModule):
     def calc_bbox_dists(self, bboxes):
         centers = decode_bbox(bboxes, self.pc_range)[..., :2]  # [B, Q, 2]
 
+        if self.fast_path:
+            return -torch.norm(centers[:, :, None, :] - centers[:, None, :, :], dim=-1)
         dist = []
         for b in range(centers.shape[0]):
             dist_b = torch.norm(centers[b].reshape(-1, 1, 2) - centers[b].reshape(1, -1, 2), dim=-1)
@@ -349,6 +357,8 @@ class SparseBEVSelfAttention(BaseModule):
 
 class SparseBEVSampling(BaseModule):
     """Adaptive Spatio-temporal Sampling"""
+
+    use_checkpoint = True
 
     def __init__(
         self,
@@ -425,7 +435,7 @@ class SparseBEVSampling(BaseModule):
         return sampled_feats
 
     def forward(self, query_bbox, query_feat, mlvl_feats, img_metas):
-        if self.training and query_feat.requires_grad:
+        if self.use_checkpoint and self.training and query_feat.requires_grad:
             return cp(self.inner_forward, query_bbox, query_feat, mlvl_feats, img_metas, use_reentrant=False)
         else:
             return self.inner_forward(query_bbox, query_feat, mlvl_feats, img_metas)
@@ -433,6 +443,8 @@ class SparseBEVSampling(BaseModule):
 
 class AdaptiveMixing(nn.Module):
     """Adaptive Mixing"""
+
+    use_checkpoint = True
 
     def __init__(self, in_dim, in_points, n_groups=1, query_dim=None, out_dim=None, out_points=None):
         super(AdaptiveMixing, self).__init__()
@@ -496,7 +508,7 @@ class AdaptiveMixing(nn.Module):
         return out
 
     def forward(self, x, query):
-        if self.training and x.requires_grad:
+        if self.use_checkpoint and self.training and x.requires_grad:
             return cp(self.inner_forward, x, query, use_reentrant=False)
         else:
             return self.inner_forward(x, query)

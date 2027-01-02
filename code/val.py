@@ -80,6 +80,9 @@ def main():
 
     logging.info('Creating model: %s' % cfgs.model.type)
     model = build_model(cfgs.model)
+    if cfgs.get('speed_mode'):
+        from r50_speed import configure
+        configure(model, cfgs.speed_mode)
     logging.info('Loading checkpoint from %s', args.weights)
     checkpoint = torch.load(args.weights, map_location='cpu')
     source = checkpoint.get('state_dict', checkpoint)
